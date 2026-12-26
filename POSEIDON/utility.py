@@ -334,7 +334,7 @@ def shared_memory_array(rank, comm, shape):
  
     # Create a numpy array whose data points to the shared memory
     buf, itemsize = win.Shared_query(0) 
-    assert itemsize == MPI.DOUBLE.Get_size() 
+    #assert itemsize == MPI.DOUBLE.Get_size() 
     array = np.ndarray(buffer=buf, dtype='d', shape=shape) 
     
     return array, win

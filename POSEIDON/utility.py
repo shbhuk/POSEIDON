@@ -1708,7 +1708,13 @@ def write_MultiNest_results(planet, model, data, retrieval_name,
     # Store best-fitting reduced chi-squared
     max_likelihood = best_fit['log_likelihood']
     best_fit_params = best_fit['parameters']
-    norm_log = (-0.5*np.log(2.0*np.pi*err_data*err_data)).sum()
+
+    ## SK: 20261226: Added to fix the chi2 estimate not accounting for error inflation
+    err_eff_sq = err_data*err_data    
+    if (model['error_inflation'] == 'Line15'):
+        err_eff_sq = err_eff_sq + np.power(10.0, best_fit_params[list(param_names).index('b')])
+    norm_log = (-0.5*np.log(2.0*np.pi*err_eff_sq)).sum()
+
     best_chi_square = -2.0 * (max_likelihood - norm_log)
 
     # Check for N_params >= N_data, for which chi^2_r is undefined

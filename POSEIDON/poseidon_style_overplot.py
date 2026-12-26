@@ -63,6 +63,7 @@ def poseidon_style_overplot(output_dir, model_names, model_params_list,
                             title_fontsize=9,
                             label_fontsize=11,
                             tick_fontsize=9,
+                            TurnOnLegend=True,
                             span=None):
     """
     Create a POSEIDON-style corner plot with clean contour lines.
@@ -101,6 +102,8 @@ def poseidon_style_overplot(output_dir, model_names, model_params_list,
         Font size for axis labels (default: 11)
     tick_fontsize : int
         Font size for tick labels (default: 9)
+    TurnOnLegend : bool
+        Show legend or not
     span : list of tuples, optional
         Range to plot for each parameter as [(min1, max1), (min2, max2), ...].
         If None, auto-computes from data.
@@ -408,16 +411,17 @@ def poseidon_style_overplot(output_dir, model_names, model_params_list,
                 ax.set_ylim(ranges[i])
     
     # Add legend to upper right of the entire figure
-    if n_params > 0:
-        # Create legend handles
-        from matplotlib.patches import Patch
-        handles = [Patch(color=model['color'], label=model['name'], alpha=0.7) 
-                  for model in mapped_models]
-        
-        # Place legend on the figure itself, in the upper right
-        fig.legend(handles=handles, loc='upper right', 
-                  bbox_to_anchor=(0.98, 0.98), fontsize=18,
-                  frameon=False)    
+    if TurnOnLegend:
+        if n_params > 0:
+            # Create legend handles
+            from matplotlib.patches import Patch
+            handles = [Patch(color=model['color'], label=model['name'], alpha=0.7) 
+                      for model in mapped_models]
+            
+            # Place legend on the figure itself, in the upper right
+            fig.legend(handles=handles, loc='upper right', 
+                      bbox_to_anchor=(0.98, 0.98), fontsize=18,
+                      frameon=False)    
     
     # Add title
     if title:

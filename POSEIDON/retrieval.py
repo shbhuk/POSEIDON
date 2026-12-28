@@ -19,7 +19,7 @@ from .constants import R_J, R_E, M_J, M_E
 
 from .parameters import split_params
 from .instrument import bin_spectrum_to_data
-from .utility import write_MultiNest_results, round_sig_figs, closest_index, \
+from .utility import GP_covariance, write_MultiNest_results, round_sig_figs, closest_index, \
                      write_retrieved_spectrum, write_retrieved_PT, \
                      write_retrieved_log_X, confidence_intervals
 from .core import make_atmosphere, compute_spectrum
@@ -943,7 +943,7 @@ def PyMultiNest_retrieval(planet, star, model, opac, data, prior_types,
         err_data = data['err_data']
         
         # Compute effective error, if unknown systematics included
-        if (error_inflation == 'Line15'):
+        if (error_inflation in ['Line15', 'Line15_GP']):
             err_eff_sq = (err_data*err_data + np.power(10.0, err_inflation_params[0]))
             norm_log = (-0.5*np.log(2.0*np.pi*err_eff_sq)).sum()
         else: 
@@ -1031,6 +1031,14 @@ def PyMultiNest_retrieval(planet, star, model, opac, data, prior_types,
     
         loglikelihood = (-0.5*((ymodel - ydata_adjusted)**2)/err_eff_sq).sum()
         loglikelihood += norm_log
+
+        # Gaussian process in ln(transit depth), as in Eq. 1 of Espinoza et al. (2025). The factor of
+        # ydata converts the likelihood back to depth units, so ln Z is comparable to runs without it
+        if (error_inflation == 'Line15_GP'):
+            covariance = GP_covariance(data['wl_data'], err_eff_sq/ydata**2, *err_inflation_params[1:])
+            covariance_cholesky = np.linalg.cholesky(covariance)
+            whitened_residuals = np.linalg.solve(covariance_cholesky, np.log(ydata_adjusted/ymodel))
+            loglikelihood = (-0.5*whitened_residuals**2 - np.log(np.sqrt(2.0*np.pi)*np.diag(covariance_cholesky)*ydata)).sum()
 
         # Add the PT penalty 
         loglikelihood += lnprior_TP

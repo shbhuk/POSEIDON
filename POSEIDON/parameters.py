@@ -775,6 +775,9 @@ def assign_free_params(param_species, object_type, PT_profile, X_profile,
     if (error_inflation == 'Line15'): 
         params += ['b']
         N_error_params = 1
+    elif (error_inflation == 'Line15_GP'):
+        params += ['b', 'log_sigma_GP', 'log_rho_GP']
+        N_error_params = 3
     elif (error_inflation == None):    
         N_error_params = 0
     else:

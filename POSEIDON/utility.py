@@ -1073,6 +1073,21 @@ def find_str(string, substring):
     return -1
 
     
+def GP_covariance(wl_data, white_noise_variance, log_sigma_GP, log_rho_GP):
+    '''
+    Covariance matrix of ln(transit depth) for white noise plus a Gaussian process with a
+    Matern-3/2 kernel in wavelength. log_sigma_GP is the log10 amplitude (a fraction of the
+    transit depth) and log_rho_GP is the log10 length scale (um).
+
+    Written by Claude AI Opus 5.6 on prompting by SK on 2026 December 28
+    '''
+
+    scaled_separation = np.sqrt(3.0)*np.abs(wl_data[:,None] - wl_data)/10.0**log_rho_GP
+    matern_kernel = (1.0 + scaled_separation)*np.exp(-scaled_separation)
+
+    return 10.0**(2.0*log_sigma_GP)*matern_kernel + np.diag(white_noise_variance)
+
+
 def generate_latex_param_names(param_names):
     
     ''' Generate LaTeX code for an array of parameters for use in plots.
@@ -1091,7 +1106,7 @@ def generate_latex_param_names(param_names):
     
     # Define key parameters used in subscripts of parameter names
     phrases = ['high', 'mid', 'deep', 'ref', 'DN', 'term', 'Morn', 'Even', 'Day', 
-               'Night', 'cloud', 'rel', '0', 'het', 'phot', 'fac', 'spot', 'surf', 'p']
+               'Night', 'cloud', 'rel', '0', 'het', 'phot', 'fac', 'spot', 'surf', 'p', 'GP']
     
     # Initialise output array
     latex_names = []
@@ -1711,9 +1726,14 @@ def write_MultiNest_results(planet, model, data, retrieval_name,
 
     ## SK: 20261226: Added to fix the chi2 estimate not accounting for error inflation
     err_eff_sq = err_data*err_data    
-    if (model['error_inflation'] == 'Line15'):
+    if (model['error_inflation'] in ['Line15', 'Line15_GP']):
         err_eff_sq = err_eff_sq + np.power(10.0, best_fit_params[list(param_names).index('b')])
     norm_log = (-0.5*np.log(2.0*np.pi*err_eff_sq)).sum()
+
+    # With a Gaussian process (amplitude and length scale are the last two parameters), chi^2 = r^T K^-1 r
+    if (model['error_inflation'] == 'Line15_GP'):
+        covariance = GP_covariance(data['wl_data'], err_eff_sq/ydata**2, *best_fit_params[-2:])
+        norm_log = -0.5*np.linalg.slogdet(2.0*np.pi*covariance)[1] - np.log(ydata).sum()
 
     best_chi_square = -2.0 * (max_likelihood - norm_log)
 
